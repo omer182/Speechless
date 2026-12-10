@@ -1979,6 +1979,21 @@ ul {
     margin: 0;
   }
 
+  /* The credit sits in the hero column's bottom corner, so it adds no height to the setup. */
+  .lobby__hero,
+  .lobby__credit {
+    grid-area: 1 / 1;
+  }
+
+  .lobby__panel {
+    grid-area: 1 / 2;
+  }
+
+  .lobby__credit {
+    align-self: end;
+    text-align: right;
+  }
+
   .lobby .panel {
     padding: clamp(10px, 1.8vh, 18px) clamp(12px, 1.4vw, 18px);
   }

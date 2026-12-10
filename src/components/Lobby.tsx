@@ -244,6 +244,13 @@ export default function Lobby({ state, dispatch }: ScreenProps) {
           בזמן תור: <Kbd>→</Kbd> ניחשו · <Kbd>←</Kbd> דילוג · <Kbd>Z</Kbd> ביטול · <Kbd>P</Kbd> השהיה — או החליקו את הקלף.
         </p>
       </div>
+
+      <p className="hint-line lobby__credit" dir="ltr">
+        Built by Rio ·{' '}
+        <a className="inline-link" href="https://ko-fi.com/omer182" target="_blank" rel="noopener noreferrer">
+          ☕ Support
+        </a>
+      </p>
     </section>
   );
 }

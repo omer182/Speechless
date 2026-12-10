@@ -3,6 +3,8 @@
 A Hebrew party charades game for teams, built for a TV. One player stands facing the screen and acts
 out the card without a word, their team (backs to the screen) shouts guesses, and the clock decides.
 
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20me-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/omer182)
+
 **Live:** https://speechless.omersher.com
 
 ## Playing
