@@ -247,7 +247,7 @@ export default function Lobby({ state, dispatch }: ScreenProps) {
 
       <p className="hint-line lobby__credit" dir="ltr">
         Built by Rio ·{' '}
-        <a className="inline-link" href="https://ko-fi.com/omer182" target="_blank" rel="noopener noreferrer">
+        <a className="inline-link" href="https://ko-fi.com/riothefirst" target="_blank" rel="noopener noreferrer">
           ☕ Support
         </a>
       </p>
