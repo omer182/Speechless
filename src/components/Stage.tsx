@@ -33,7 +33,8 @@ const cardVariants = {
 };
 
 function Card({ name, golden, onSwipe, disabled }: { name: string; golden: boolean; onSwipe: (r: CardResult) => void; disabled: boolean }) {
-  const card = CARDS[name];
+  // A card this build doesn't know (e.g. removed in an update) still shows, as a plain word.
+  const card = CARDS[name] ?? { id: name, category: 'objects' as const, difficulty: 'medium' as const };
   const category = CATEGORY[card.category];
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-300, 300], [-14, 14]);

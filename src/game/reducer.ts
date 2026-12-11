@@ -1,4 +1,5 @@
 import type { CardResult, CategoryId, GameState, Settings, Team, TurnEntry } from './types';
+import { MAX_TURN_ENTRIES, sanitizeState } from './validate';
 
 export const ALL_CATEGORIES: CategoryId[] = ['animals', 'food', 'objects', 'people', 'actions', 'movies', 'tv', 'books', 'phrases'];
 
@@ -161,6 +162,7 @@ export function reducer(state: GameState, action: Action): GameState {
 
     case 'mark': {
       if (state.phase !== 'playing' || state.timer.endsAt === null) return state;
+      if (state.turn.length >= MAX_TURN_ENTRIES) return state; // far past any real turn
       const card = currentCard(state);
       if (card === undefined) return state;
       const golden = isGolden(state, card);
@@ -236,14 +238,16 @@ export function reducer(state: GameState, action: Action): GameState {
   }
 }
 
-/** Restores a persisted game. A turn that was running when the page closed comes back paused. */
+/**
+ * Restores a persisted game, or a snapshot a screen sent to the room server. Anything that isn't
+ * a well-formed game is refused. A turn that was running when the page closed comes back paused.
+ */
 export function hydrate(raw: unknown, now: number): GameState | null {
-  if (!raw || typeof raw !== 'object' || (raw as GameState).version !== 2) return null;
-  const saved = raw as GameState;
-  const settings = { ...DEFAULT_SETTINGS, ...saved.settings };
-  const state = { ...saved, golden: saved.golden ?? [] };
+  const state = sanitizeState(raw);
+  if (!state) return null;
   if (state.phase === 'playing' && state.timer.endsAt !== null) {
-    return { ...state, settings, timer: { endsAt: null, remainingMs: Math.max(0, state.timer.endsAt - now) } };
+    const left = Math.min(Math.max(0, state.timer.endsAt - now), state.settings.turnSeconds * 1000);
+    return { ...state, timer: { endsAt: null, remainingMs: left } };
   }
-  return { ...state, settings };
+  return state;
 }

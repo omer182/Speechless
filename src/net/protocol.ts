@@ -29,11 +29,18 @@ export interface JoinRequest {
   snapshot?: GameState;
   /** The screen kept playing while disconnected: its snapshot replaces the room's state. */
   force?: boolean;
+  /** The secret a screen got when it opened the room. Without it nobody else can be that room's screen. */
+  token?: string;
+  /**
+   * This screen keeps and sends room tokens. Pages loaded before tokens existed don't send it;
+   * the rooms they open stay "legacy" (re-joined by code alone, as before) so they keep working.
+   */
+  tokens?: boolean;
 }
 
 export type JoinResult =
-  | { ok: true; code: string; state: GameState; serverNow: number; remotes: number }
-  | { ok: false; error: 'not-found' | 'bad-request' };
+  | { ok: true; code: string; state: GameState; serverNow: number; remotes: number; /** Screens only. */ token?: string }
+  | { ok: false; error: 'not-found' | 'bad-request' | 'busy' };
 
 export interface ActionMessage {
   /** Client-made id, so a resend after a reconnect is applied once. */
@@ -64,3 +71,5 @@ export interface ClientToServer {
 /** Room codes: four letters, skipping ones easily confused when read off a TV. */
 export const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const CODE_PATTERN = /^[A-Z]{4}$/;
+/** A screen's room secret: random, URL-safe, made by the server. */
+export const TOKEN_PATTERN = /^[\w-]{16,64}$/;

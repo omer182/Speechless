@@ -87,6 +87,18 @@ To try phone control on a real phone, run Vite with `--host` and open the QR's a
 - Turn times are stamped with the server's clock, and each device corrects for its own clock being off.
 - If the server restarts, the screen rebuilds its room under the same code from its saved game, and
   phones reconnect on their own.
+- The screen that opens a room gets a secret token (kept in its `localStorage`). Only that screen can
+  come back as the room's screen or replace its game; phones join with the 4-letter code alone and
+  can only run a turn. A screen whose page was loaded before tokens existed can't keep one, so the
+  room it opens is "legacy": re-joined by its code alone, as before, until a screen on the current
+  page joins it and turns it into a protected room. No screen without the token can ever attach to
+  a protected room; it gets a room of its own under another code.
+- Everything from outside goes through one schema (`src/game/validate.ts`): saved games, snapshots,
+  broadcast states and actions. Anything else is refused, and only known fields are kept.
+- Limits, all in memory: 500 rooms, a room with nobody connected is dropped after 30 minutes (the
+  screen rebuilds it when it returns), and per visitor address 40 connections, 10 new rooms per
+  10 minutes and 600 wrong room codes per 5 minutes (asking again for a room you were in doesn't
+  count). IPv6 addresses count by /64.
 
 Stack: Vite, React 19, TypeScript, [motion](https://motion.dev) for animation, plain CSS with design
 tokens (`src/styles/global.css`), Rubik for the Hebrew type. The page is right-to-left; the got-it /
@@ -103,6 +115,7 @@ src/
 server/
   index.ts          Node server: serves dist/ and runs rooms over Socket.IO
   rooms.ts          in-memory rooms (tested in rooms.test.ts)
+  limits.ts         small in-memory rate limits
 pictures/
   raw/              original photos; the file name is the word to act out
   cards/            generated WebP, which is what the app ships

@@ -112,7 +112,12 @@ export default function Lobby({ state, dispatch }: ScreenProps) {
                     defaultValue={team.name}
                     aria-label="שם הקבוצה"
                     maxLength={24}
-                    onBlur={(e) => dispatch({ type: 'renameTeam', id: team.id, name: e.target.value })}
+                    onBlur={(e) => {
+                      const name = e.target.value.trim();
+                      // Nothing to send for an emptied or untouched name; an emptied one goes back to what it was.
+                      if (!name) e.target.value = team.name;
+                      else if (name !== team.name) dispatch({ type: 'renameTeam', id: team.id, name });
+                    }}
                     onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                   />
                   <button

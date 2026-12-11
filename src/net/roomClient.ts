@@ -1,6 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 import { reducer, type Action } from '../game/reducer';
 import type { GameState } from '../game/types';
+import { sanitizeState } from '../game/validate';
 import { syncClock, serverNow } from './clock';
 import type { ClientToServer, Cue, JoinResult, Role, ServerToClient } from './protocol';
 
@@ -23,6 +24,13 @@ interface Pending {
 const deviceId = Math.random().toString(36).slice(2, 8);
 const REJOIN_TRIES = 30;
 const REJOIN_DELAY_MS = 2000;
+const BUSY_DELAY_MS = 10_000;
+
+/** Where a screen keeps the secret that proves a room is its own. */
+export interface RoomAuth {
+  get: () => string | null;
+  set: (token: string) => void;
+}
 let seq = 0;
 
 /**
@@ -45,6 +53,7 @@ export class RoomClient {
     /** A screen's own game, for opening a room or rebuilding one the server lost. */
     private readonly localState: () => GameState | null,
     private readonly onCue?: (cue: Cue) => void,
+    private readonly auth?: RoomAuth,
   ) {
     this.snapshot = { status: 'connecting', code, state: null, remotes: 0 };
     // Socket.IO's default: start on plain HTTP long-polling, which passes any reverse proxy as is,
@@ -57,9 +66,12 @@ export class RoomClient {
     this.socket.on('connect_error', lost);
     this.socket.on('disconnect', lost);
     this.socket.on('state', (msg) => {
-      syncClock(msg.serverNow);
+      // Only a well-formed game is ever shown; anything else is dropped.
+      const state = sanitizeState(msg?.state);
+      if (!state) return;
+      if (typeof msg.serverNow === 'number') syncClock(msg.serverNow);
       if (msg.applied) this.pending = this.pending.filter((p) => p.id !== msg.applied);
-      this.base = msg.state;
+      this.base = state;
       this.recompute();
     });
     this.socket.on('presence', ({ remotes }) => this.update({ remotes }));
@@ -101,7 +113,7 @@ export class RoomClient {
     const snapshot = this.role === 'screen' ? (this.snapshot.state ?? this.localState() ?? undefined) : undefined;
     this.socket.emit(
       'join',
-      { role: this.role, code: this.snapshot.code ?? undefined, snapshot, force: offlineTaps },
+      { role: this.role, code: this.snapshot.code ?? undefined, snapshot, force: offlineTaps, token: this.auth?.get() ?? undefined, tokens: this.role === 'screen' ? true : undefined },
       (res: JoinResult) => {
         if (this.closed) return;
         if (!res.ok) {
@@ -116,11 +128,19 @@ export class RoomClient {
           }
           this.update({ status: res.error === 'not-found' ? 'not-found' : 'offline' });
           if (res.error === 'not-found') this.socket.disconnect();
+          // The server is turning joins away for a moment: try again shortly.
+          if (res.error === 'busy') setTimeout(() => !this.closed && this.socket.connected && this.join(), BUSY_DELAY_MS);
+          return;
+        }
+        const state = sanitizeState(res.state);
+        if (!state) {
+          this.update({ status: 'offline' });
           return;
         }
         this.retries = 0;
         syncClock(res.serverNow);
-        this.base = res.state;
+        if (res.token) this.auth?.set(res.token);
+        this.base = state;
         // The forced snapshot already contains the offline taps.
         if (offlineTaps) this.pending = [];
         this.snapshot = { ...this.snapshot, status: 'live', code: res.code, remotes: res.remotes };
