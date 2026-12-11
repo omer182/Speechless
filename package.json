@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^5.3.1",
-    "lucide-react": "^1.89.0",
+    "lucide-react": "^1.90.0",
     "motion": "^14.14.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
@@ -26,12 +26,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "sharp": "^0.35.6",
